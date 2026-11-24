@@ -1,0 +1,15 @@
+# build outputs
+build/
+group_XX/build/
+submission/
+*.o
+*.exe
+# personal photo and scratch outputs (not published)
+group_XX/images/my_photo.jpg
+/output_*.png
+/geo-dist.png
+# python / os / editors
+__pycache__/
+.DS_Store
+.vscode/
+.idea/
