@@ -35,7 +35,7 @@ OpenCV is used only for `imread`/`imwrite` and as the `cv::Mat` container; all t
 Static scheduling stops scaling beyond the four performance cores, while dynamic scheduling still uses the
 efficiency cores. MPI is limited by scatter/gather through the root process and by waiting at blocking
 calls. The full analysis (per-stage speedup, Karp–Flatt metric, Amdahl's law) is in
-[`report/report_group_18.pdf`](report/report_group_18.pdf).
+[`report/report_group_13.pdf`](report/report_group_13.pdf).
 
 ## Repository layout
 
@@ -69,7 +69,7 @@ packages `toolchain`, `opencv`, `cmake` and `msmpi` (plus the Microsoft MPI runt
 Benchmarks: `cd group_XX/bench && ./run_bench.sh && ./verify.sh && python3 analyze.py`
 (the 24.5 MP photo used in the report is the author's own and is not included).
 
-The report is built with [Typst](https://typst.app): `cd report && typst compile main.typ report_group_18.pdf`.
+The report is built with [Typst](https://typst.app): `cd report && typst compile main.typ report_group_13.pdf`.
 
 ## License
 

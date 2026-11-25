@@ -1,7 +1,7 @@
 // CSE464 Parallel Programming — Term project report
 // Build:  typst compile main.typ report.pdf      (data/summary.json comes from bench/analyze.py)
 #let D = json("data/summary.json")
-#let group = sys.inputs.at("group", default: "18")
+#let group = sys.inputs.at("group", default: "13")
 #let fmt(x, d: 2) = {
   let v = calc.round(x, digits: d)
   let t = str(v)
@@ -183,10 +183,16 @@ serial version it takes #pct(ser("4k").proc, ser("4k").total) % of the total
     [Pixels], [], [8 294 400], [24 470 208],
   )) <tab:sizes>
 The required minimum is 3840 × 2160 pixels. The main test image has exactly this resolution; the second
-image is a 24.5-megapixel photo taken with a phone (metadata removed), used to check that the results also
-hold for a larger working set. Smaller inputs would be up-scaled to 4K once before the timed part. Each
+image is a 24.5-megapixel photo I took with my phone (metadata removed, @fig:photo), used to check that
+the results also hold for a larger working set. Smaller inputs would be up-scaled to 4K once before the timed part. Each
 of the $(H - 2)(W - 2)$ interior pixels requires one 3 × 3 window–kernel product for each of the two
 kernels, i.e. about $1.5 times 10^8$ multiply-adds per run for 4K.
+
+#figure(placement: auto,
+  box(width: 62%, grid(columns: 2, gutter: 8pt,
+    image("figures/photo_24mp.jpg", width: 100%), image("figures/output_24mp.png", width: 100%))),
+  caption: [Second test image, a 4284 × 5712 photo taken by the author (left, shown reduced), and the
+  pipeline output (right).]) <fig:photo>
 
 == Data dependencies
 Stages 1 and 3 are *pointwise*: every output pixel depends only on the same input pixel. Stage 2 is a
