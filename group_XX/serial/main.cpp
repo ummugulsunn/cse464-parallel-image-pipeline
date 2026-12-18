@@ -10,6 +10,8 @@
 // OpenCV is used ONLY to load / save images (cv::imread, cv::imwrite)
 // and as a pixel container (cv::Mat). All three stages are written
 // by hand with plain loops; no OpenCV processing functions are used.
+// (cv::resize is called once, before timing, only if the input is
+// smaller than 4K.)
 //
 // Usage : serial_pipeline <input_image> [output_image]
 // =============================================================

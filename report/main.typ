@@ -21,7 +21,7 @@
 #let amdahl(f, p) = 1 / (f + (1 - f) / p)
 
 #let accent = rgb("#1f4e79")
-#set document(title: "Parallel 3-Stage Image Processing Pipeline — Term Project Report", author: "Ümmügülsün Türkmen")
+#set document(title: "Parallel 3-Stage Image Processing Pipeline: Term Project Report", author: "Ümmügülsün Türkmen")
 #set text(font: "Charter", size: 10.5pt, lang: "en")
 #show math.equation: set text(font: "New Computer Modern Math")
 #set par(justify: true, leading: 0.62em, spacing: 0.9em)
@@ -61,7 +61,7 @@
     #v(0.2cm)
     #text(size: 10pt, style: "italic", fill: luma(70))[Grayscale normalisation, Sobel convolution and thresholding in Serial C++, OpenMP and MPI]
     #v(1.2cm)
-    #text(size: 11pt, weight: "bold")[Group #group (individual project)]
+    #text(size: 11pt, weight: "bold")[Group #group]
     #v(0.3cm)
     #text(size: 11pt)[ÜMMÜGÜLSÜN TÜRKMEN 230611056]
     #v(1.3cm)
@@ -75,9 +75,9 @@
   #v(2cm)
   #align(center, text(font: "Helvetica Neue", size: 14pt, weight: "bold", fill: accent)[Abstract])
   #v(0.6cm)
-  We implement a three-stage image processing pipeline — RGB to grayscale with normalisation, Sobel
-  edge detection as a 3 × 3 convolution, and global thresholding — three times: as a serial C++
-  baseline, as a shared-memory OpenMP program and as a distributed-memory MPI program. All three
+  This project implements a three-stage image processing pipeline in three versions: a serial C++
+  baseline, a shared-memory OpenMP program and a distributed-memory MPI program. The stages are RGB to
+  grayscale conversion with normalisation, Sobel edge detection as a 3 × 3 convolution, and global thresholding. All three
   versions use `cv::Mat` only as a pixel container and compute every pixel with hand-written loops;
   their outputs are bit-identical. On an Apple M2 (4 performance + 4 efficiency cores) and a 4K
   (3840 × 2160) input, OpenMP reaches a speedup of #S("4k", "omp-static", 4) with 4 threads
@@ -97,7 +97,7 @@
 #set page(paper: "a4", margin: (x: 2.2cm, top: 2.4cm, bottom: 2.2cm), numbering: "1",
   header: context { if counter(page).get().first() > 0 [
     #set text(size: 8pt, fill: luma(110), font: "Helvetica Neue")
-    CSE464 Term Project — Parallel 3-Stage Image Processing Pipeline #h(1fr) Group #group
+    CSE464 Term Project: Parallel 3-Stage Image Processing Pipeline #h(1fr) Group #group
     #v(-0.35em) #line(length: 100%, stroke: 0.4pt + luma(200)) ] })
 #counter(page).update(1)
 
@@ -124,19 +124,19 @@ The project requirements and how this submission meets them are listed in @tab:r
     [Minimum data size 3840 × 2160], [3840 × 2160 test image and a 4284 × 5712 photo (§2.2)],
     [One master `CMakeLists.txt`], [Builds `serial_pipeline`, `openmp_pipeline`, `mpi_pipeline` (§7)],
     [Report sections A–E], [A: §2–3 · B: §4 · C: §5 · D: §6 · E: §7],
-    [Third-party library explained], [OpenCV, §4.3],
+    [Third-party library explained], [OpenCV, §4.2],
   )) <tab:req>
 
 = Algorithm Descriptions
 The assignment asks for exactly one algorithm per stage. Let the input be an RGB image with $H$ rows and
 $W$ columns. The second stage is the computational core and contains the required matrix multiplication.
 
-*Stage 1 — preprocess: grayscale conversion.* Every pixel is converted to a grey value with the ITU-R BT.601
+*Stage 1, preprocess: grayscale conversion.* Every pixel is converted to a grey value with the ITU-R BT.601
 luma weights. The result is stored as a 32-bit float in $[0, 1]$, so the division by 255 is part of the same
 formula, not a separate pass over the image:
 $ g(y, x) = (0.299 R + 0.587 G + 0.114 B) / 255. $ <eq:gray>
 
-*Stage 2 — process: Sobel edge detection.* The Sobel operator convolves the grey image with two 3 × 3 kernels, one for
+*Stage 2, process: Sobel edge detection.* The Sobel operator convolves the grey image with two 3 × 3 kernels, one for
 horizontal and one for vertical intensity changes, and takes the gradient magnitude:
 $ K_x = mat(-1, 0, 1; -2, 0, 2; -1, 0, 1), quad K_y = mat(-1, -2, -1; 0, 0, 0; 1, 2, 1), $
 $ G_x (y, x) = sum_(i=-1)^1 sum_(j=-1)^1 K_x [i, j] dot g(y+i, x+j), quad
@@ -144,7 +144,7 @@ $ G_x (y, x) = sum_(i=-1)^1 sum_(j=-1)^1 K_x [i, j] dot g(y+i, x+j), quad
 This is a small matrix multiply-accumulate per pixel (18 multiply-adds and a square root). Border pixels,
 which have no complete neighbourhood, are set to 0. The stage also finds the global maximum $m_max$.
 
-*Stage 3 — postprocess: thresholding.* Each magnitude is compared with a fraction $tau = 0.25$ of the global maximum
+*Stage 3, postprocess: thresholding.* Each magnitude is compared with a fraction $tau = 0.25$ of the global maximum
 and the image becomes binary; the number of edge pixels is counted:
 $ b(y, x) = cases(255 quad & "if" m(y, x) >= tau dot m_max, 0 & "otherwise"). $ <eq:thr>
 
@@ -163,7 +163,7 @@ serial version it takes #pct(ser("4k").proc, ser("4k").total) % of the total
   instead of three. It is a pointwise operation with no dependencies between pixels, which makes it a clean
   test of memory bandwidth and of thread start-up overhead.
 - *Sobel edge detection* is a 2D convolution: every output pixel is the element-wise product of a 3 × 3
-  image window with a 3 × 3 kernel matrix, summed up — a matrix multiply-accumulate per pixel, as the
+  image window with a 3 × 3 kernel matrix, summed up. This is a matrix multiply-accumulate per pixel, as the
   assignment requires. It is compute-heavy (two kernels, 18 multiply-adds and a square root per pixel) and,
   being a stencil, needs the neighbouring rows, so it forces the MPI version to exchange halo rows. This
   makes it the most interesting stage for comparing shared and distributed memory.
@@ -243,11 +243,11 @@ The MPI version (`mpi/main.cpp`) uses a *row-block decomposition*: process $k$ o
 $[k H \/ p, (k+1) H \/ p)$, which balances the rows for any $p$, even when $p$ does not divide $H$. One
 iteration of the pipeline performs the following steps (@fig:mpiflow):
 
-+ `MPI_Scatterv` — the root, which loaded the image, sends each process its block of BGR rows.
++ `MPI_Scatterv`: the root, which loaded the image, sends each process its block of BGR rows.
 + Stage 1 on the local rows, written into a buffer with *two extra halo rows* (top and bottom).
 + *Halo exchange* with `MPI_Send`/`MPI_Recv`: neighbours swap one border row each, because the Sobel
   stencil needs the row above and below. To avoid deadlock with blocking calls, the exchange runs in
-  two phases — pairs (0,1), (2,3), … and then (1,2), (3,4), … — and in each pair the lower rank sends first
+  two phases, first the pairs (0,1), (2,3), … and then (1,2), (3,4), …, and in each pair the lower rank sends first
   while the upper rank receives first.
 + Stage 2 on the local rows; `MPI_Reduce(MAX)` followed by `MPI_Bcast` gives every process the global
   $m_max$, so all processes apply the same threshold.
@@ -278,9 +278,9 @@ the time a process *waits* for a slower partner, so the measured communication t
 imbalance as well as data transfer.
 
 == Correctness
-The script `bench/verify.sh` compares every parallel output byte by byte with the serial output
-(`cmp`) for both test images, $p in {1, 2, 3, 4, 5, 7, 8}$ and both OpenMP schedules — 42 comparisons,
-including worker counts that do not divide the number of rows. All 42 outputs are identical, and so are
+A test script (not part of the archive) compared every parallel output byte by byte with the serial output
+(`cmp`) for both test images, $p in {1, 2, 3, 4, 5, 7, 8}$ and both OpenMP schedules. These are 42 comparisons,
+including worker counts that do not divide the number of rows. All 42 outputs were identical, and so were
 $m_max$ and the edge count (#text(font: "Menlo", size: 8.5pt)[151 236] edge pixels for the 4K image). This is expected: every pixel is computed
 by the same arithmetic in the same order, and the max-reduction is exact.
 
@@ -333,10 +333,10 @@ stages are hand-written loops, as required by the template's note. To keep the d
 (for example the MSYS2 package `mingw-w64-x86_64-opencv`) works.
 
 == Measurement protocol
-*Protocol.* For each input and each configuration — serial, OpenMP static and dynamic with
-$p in {1, 2, 4, 8}$ threads, MPI with $p in {1, 2, 4, 8}$ processes — the program was started 10 times
+*Protocol.* The configurations are the serial program, OpenMP static and dynamic with
+$p in {1, 2, 4, 8}$ threads, and MPI with $p in {1, 2, 4, 8}$ processes. For each input, every configuration was started 10 times
 (interleaved, so slow drifts affect all configurations equally). Each start reports the mean of five
-timed iterations after one warm-up. We report the *median* of the 10 starts and the min–max range. Only
+timed iterations after one warm-up. The *median* of the 10 starts and the min–max range are reported. Only
 the pipeline is timed; image loading and saving are excluded. Speedup and efficiency are
 $ S_p = T_"serial" / T_p, quad E_p = S_p / p, $ <eq:se>
 where $T_"serial"$ is the serial program. The result tables required by the assignment (§5.1) use the
@@ -365,36 +365,45 @@ which run at a lower clock (up to 2.4 GHz instead of 3.5 GHz) with a narrower pi
 
 #let tpl(tag, k, cap) = figure(caption: cap,
   table(columns: (1.15fr, 1.15fr, 0.9fr), align: (center, right, right),
-    table.header(..([#if k == "mpi" [Number of Processes] else [Number of Threads]], [Execution Time (ms)], [Speedup]).map(c => text(size: 8pt, hyphenate: false, c))),
+    table.header(..([#if k == "mpi" [Number of Processes] else [Number of Threads]], [Execution Time (ms)], [Speedup]).map(c => { set par(justify: false); text(size: 8pt, hyphenate: false, c) })),
     ..for p in (1, 2, 4, 8) {
       let t1 = row(tag, k, 1).total; let r = row(tag, k, p)
       ([#p], [#fmt(r.total)], [#fmt(t1 / r.total)])
     }))
 
 == Speedup tables (assignment format)
-@tab:tomps, @tab:tompd and @tab:tmpi follow the result templates of the assignment for the 4K image
+@tab:tomps, @tab:tompd and @tab:tmpi follow the result templates of the assignment for the 4K image, and
+@tab:tomps24, @tab:tompd24 and @tab:tmpi24 for the 24.5 MP image
 (median execution time; speedup $T_1 \/ T_p$ relative to one thread or process). For reference, the
 serial program takes #fmt(ser("4k").total) ms.
 
 #grid(columns: 3, gutter: 10pt,
-  [#tpl("4k", "omp-static", [OpenMP speedup, `schedule(static)`.]) <tab:tomps>],
-  [#tpl("4k", "omp-dynamic", [OpenMP speedup, `schedule(dynamic, 16)`.]) <tab:tompd>],
-  [#tpl("4k", "mpi", [MPI speedup.]) <tab:tmpi>])
+  [#tpl("4k", "omp-static", [4K, OpenMP static.]) <tab:tomps>],
+  [#tpl("4k", "omp-dynamic", [4K, OpenMP dynamic.]) <tab:tompd>],
+  [#tpl("4k", "mpi", [4K, MPI.]) <tab:tmpi>])
 
 #grid(columns: 3, gutter: 10pt,
-  [#tpl("photo24mp", "omp-static", [24.5 MP image: OpenMP static.]) <tab:tomps24>],
-  [#tpl("photo24mp", "omp-dynamic", [24.5 MP image: OpenMP dynamic.]) <tab:tompd24>],
-  [#tpl("photo24mp", "mpi", [24.5 MP image: MPI.]) <tab:tmpi24>])
+  [#tpl("photo24mp", "omp-static", [24.5 MP, OpenMP static.]) <tab:tomps24>],
+  [#tpl("photo24mp", "omp-dynamic", [24.5 MP, OpenMP dynamic.]) <tab:tompd24>],
+  [#tpl("photo24mp", "mpi", [24.5 MP, MPI.]) <tab:tmpi24>])
 
 == Comparison charts: Serial vs OpenMP vs MPI
-#figure(placement: auto,
+@fig:time compares the execution times directly, @fig:speedup and @fig:eff show speedup and efficiency
+against the serial program, and @tab:res4k and @tab:res24 list every measurement with the per-stage
+times.
+
+#figure(
   grid(columns: 2, gutter: 6pt, image("data/fig_time_4k.png"), image("data/fig_time_photo24mp.png")),
   caption: [Execution time of the serial (dashed line), OpenMP and MPI versions for 1, 2, 4 and 8
   workers.]) <fig:time>
 
-@fig:time compares the execution times directly, @fig:speedup and @fig:eff show speedup and efficiency
-against the serial program, and @tab:res4k and @tab:res24 list every measurement with the per-stage
-times.
+#figure(
+  grid(columns: 2, gutter: 6pt, image("data/fig_speedup_4k.png"), image("data/fig_speedup_photo24mp.png")),
+  caption: [Speedup against the number of workers (log–log). Dashed: ideal linear speedup.]) <fig:speedup>
+
+#figure(
+  grid(columns: 2, gutter: 6pt, image("data/fig_efficiency_4k.png"), image("data/fig_efficiency_photo24mp.png")),
+  caption: [Parallel efficiency $E_p = S_p \/ p$.]) <fig:eff>
 
 #figure(caption: [Results for the 4K image (3840 × 2160). Median times in ms; stage times are means of
 the per-stage timers; $S_p$ and $E_p$ use the serial total.], restable("4k")) <tab:res4k>
@@ -402,24 +411,18 @@ the per-stage timers; $S_p$ and $E_p$ use the serial total.], restable("4k")) <t
 #figure(caption: [Results for the 24.5 MP image (4284 × 5712), same format as @tab:res4k.],
   restable("photo24mp")) <tab:res24>
 
-#figure(placement: auto,
-  grid(columns: 2, gutter: 6pt, image("data/fig_speedup_4k.png"), image("data/fig_speedup_photo24mp.png")),
-  caption: [Speedup against the number of workers (log–log). Dashed: ideal linear speedup.]) <fig:speedup>
-
-#figure(placement: auto,
-  grid(columns: 2, gutter: 6pt, image("data/fig_efficiency_4k.png"), image("data/fig_efficiency_photo24mp.png")),
-  caption: [Parallel efficiency $E_p = S_p \/ p$.]) <fig:eff>
-
 #let s4 = ser("4k")
 #let r4 = row("4k", "omp-static", 4)
 == Which stage achieved higher speedup, and why?
 #let st(tag, k, p, f) = fmt(ser(tag).at(f) / row(tag, k, p).at(f), d: 2)
-#figure(caption: [Speedup of each stage relative to the same stage in the serial program (4K image).],
+#figure(caption: [Speedup of each stage relative to the same stage in the serial program (4K image). The highest value in each row is bold.],
   table(columns: (auto, auto, auto, auto, auto), align: (left, center, right, right, right),
     table.header([Version], [$p$], [Stage 1 grayscale], [Stage 2 Sobel], [Stage 3 threshold]),
     ..for (k, name) in (("omp-static", "OpenMP static"), ("omp-dynamic", "OpenMP dynamic"), ("mpi", "MPI (compute only)")) {
       for p in (2, 4, 8) {
-        ([#if p == 2 [#name]], [#p], [#st("4k", k, p, "pre")], [*#st("4k", k, p, "proc")*], [#st("4k", k, p, "post")])
+        ([#if p == 2 [#name]], [#p], ..{
+          let f = ("pre", "proc", "post"); let v = f.map(x => ser("4k").at(x) / row("4k", k, p).at(x)); let best = calc.max(..v)
+          v.map(x => if x == best [*#fmt(x)*] else [#fmt(x)]) })
       }
     })) <tab:stagesp>
 
@@ -446,18 +449,19 @@ by memory bandwidth, and the extra threads on the slow cores only add synchronis
 because the compute part is the same code on the same rows.
 
 #figure(placement: auto, image("data/fig_stages_4k.png", width: 100%),
-  caption: [Time per stage for the 4K image (median). "st"/"dyn": OpenMP static/dynamic; green: MPI
+  caption: [Time per stage for the 4K image (median). "st"/"dyn": OpenMP static/dynamic; dark navy: MPI
   communication, including waiting for slower ranks.]) <fig:stages4k>
 
 = Conclusion and Evaluation
 == Speedup trends
-*Up to four workers the pipeline scales almost linearly.* With two threads both OpenMP schedules reach
+*With OpenMP, the pipeline scales almost linearly up to four threads.* With two threads both OpenMP schedules reach
 $S_2 approx$ #S("4k", "omp-static", 2) ($E_2 approx$ #E("4k", "omp-static", 2)); with four threads
 #S("4k", "omp-static", 4)–#S("4k", "omp-dynamic", 4) on the 4K image and
 #S("photo24mp", "omp-static", 4)–#S("photo24mp", "omp-dynamic", 4) on the 24.5 MP image
-(efficiency 0.84–0.90). For OpenMP the run-to-run spread is small (@tab:res4k, column "range"); the
-occasional slow run, caused by background activity on the computer, does not affect the median. With one thread, OpenMP is about 2 % faster than the serial program; this is a code-generation
-difference, not super-linear speedup, and it is within a few percent of 1.
+(efficiency 0.84–0.90). For OpenMP most runs are close to the median (@tab:res4k, column "range"). The
+occasional slow run, probably caused by background activity on the computer, hardly affects the median. With one thread, OpenMP is about 2 % faster than the serial program; this is not
+super-linear speedup. The serial program clears the whole gradient buffer before stage 2, while the OpenMP
+program writes zeros only to the border pixels, so the serial version does slightly more memory work.
 
 *From four to eight workers the speedup almost stops growing.* OpenMP gains at most
 #fmt(row("4k", "omp-dynamic", 4).total / row("4k", "omp-dynamic", 8).total)× from doubling the threads,
@@ -474,8 +478,8 @@ MPI follows OpenMP closely up to $p = 2$ but falls behind from $p = 4$
 With one, two or four threads the two schedules are equal within the measurement spread (for example
 #T("4k", "omp-static", 4) ms vs #T("4k", "omp-dynamic", 4) ms on 4K). Every row has the same amount of
 work and all threads run on identical performance cores, so a static split is already balanced, and the
-overhead of dynamic scheduling — one atomic queue access per 16-row chunk, about 135 chunks per stage for
-4K — is too small to measure.
+overhead of dynamic scheduling (one atomic queue access per 16-row chunk, about 135 chunks per stage for
+4K) is too small to measure.
 
 With eight threads the picture changes (@tab:sched):
 
@@ -493,7 +497,7 @@ With eight threads the picture changes (@tab:sched):
 exactly one eighth of the rows. The four threads on performance cores finish their share early and then
 wait at the implicit barrier for the four threads on efficiency cores. The stage ends when the slowest
 thread ends, and an efficiency core needs about as long for one eighth of the image as a performance core
-needs for one quarter — so eight static threads are hardly faster than four. This is the *load imbalance*
+needs for one quarter, so eight static threads are hardly faster than four. This is the *load imbalance*
 problem from the lectures, caused here by heterogeneous cores rather than by uneven work.
 
 *Dynamic scheduling turns the extra cores into a real gain.* With `schedule(dynamic, 16)` a thread takes a
@@ -506,8 +510,8 @@ on the larger image, and its run-to-run spread is narrower. The remaining gap to
 low speed of the efficiency cores and the shared memory bandwidth, which no schedule can remove.
 
 *Lesson:* on homogeneous cores with uniform work, `static` is the right default; as soon as workers run at
-different speeds — heterogeneous cores, other processes on the machine, or rows with different amounts of
-work — `dynamic` (or `guided`) scheduling is needed.
+different speeds (heterogeneous cores, other processes on the machine, or rows with different amounts of
+work), `dynamic` (or `guided`) scheduling is needed.
 
 == MPI communication cost and overhead
 The MPI time includes four communication steps (@fig:mpiflow). @tab:comm gives their measured total
@@ -551,9 +555,9 @@ nodes very small.
 
 == Scalability analysis
 Amdahl's law bounds the speedup by the serial fraction $f_s$ of the program:
-$S(p) <= 1 \/ (f_s + (1 - f_s) \/ p)$. In this pipeline the truly serial work — combining $p$ partial
-maxima and counts, and the two border rows — is negligible. To see what limits the speedup instead, we
-compute the experimentally determined serial fraction (Karp–Flatt metric)
+$S(p) <= 1 \/ (f_s + (1 - f_s) \/ p)$. In this pipeline the truly serial work (combining $p$ partial
+maxima and counts, and the two border rows) is negligible. To see what limits the speedup instead, the
+experimentally determined serial fraction (Karp–Flatt metric) is computed:
 $ e = (1 \/ S_p - 1 \/ p) / (1 - 1 \/ p) $ <eq:kf>
 for the 4K image (@tab:kf). If the program were limited only by a fixed serial part, $e$ would stay
 constant as $p$ grows.
@@ -567,7 +571,7 @@ $p$, not a fixed serial part.],
     })) <tab:kf>
 
 For OpenMP, $e$ is about #fmt(kf("4k", "omp-dynamic", 2), d: 2) at $p = 2$. With that serial fraction
-Amdahl's law would allow $S_8 approx$ #fmt(amdahl(kf("4k", "omp-dynamic", 2), 8), d: 1); the measured value is
+Amdahl's law would allow $S_8 approx$ #fmt(amdahl(kf("4k", "omp-dynamic", 2), 8), d: 1)\; the measured value is
 #S("4k", "omp-dynamic", 8). The growth of $e$ with $p$ shows that the limit is not serial code but
 overheads that grow with the number of workers: shared memory bandwidth, slower efficiency cores and,
 for MPI, communication and waiting. This matches the analysis of the previous sections.
@@ -578,7 +582,7 @@ same study on an image three times larger (24.5 MP) gives slightly *lower* OpenM
 (#E("photo24mp", "omp-dynamic", 4) instead of #E("4k", "omp-dynamic", 4)), because its 294 MB working set
 does not fit in the caches, but slightly *better* MPI behaviour relative to the computation, because the
 same communication pattern is spread over more work per process. A larger problem therefore helps MPI
-more than OpenMP — the usual argument for weak scaling with distributed memory.
+more than OpenMP, which is the usual argument for weak scaling with distributed memory.
 
 == Performance scaling relative to thread and process counts
 #figure(caption: [Efficiency $E_p$ against the serial program for both images.],
@@ -593,7 +597,7 @@ Three regimes are visible (@tab:effall, @fig:eff):
   to scatter and gather.
 - *$p = 2 → 4$:* OpenMP keeps 84–90 % efficiency; MPI drops to about 70 % as communication grows from
   #C("4k", 2) to #C("4k", 4) ms.
-- *$p = 4 → 8$:* efficiency halves for every version. Eight workers exceed the four performance cores;
+- *$p = 4 → 8$:* efficiency falls to about half for OpenMP and to about a quarter for MPI. Eight workers exceed the four performance cores;
   only dynamic scheduling still turns the extra cores into a (small) gain, while MPI becomes slower than with
   four processes.
 
@@ -618,7 +622,7 @@ processes (#T("4k", "mpi", 4) ms, $S =$ #S("4k", "mpi", 4)).
   configuration 10 times and using the median made the results stable (the ranges in @tab:res4k).
 
 == Summary and future work
-We built three versions of the same three-stage image pipeline and verified that they produce
+Three versions of the same three-stage image pipeline were built and verified to produce
 bit-identical results. Measured on a 4K image and a 24.5 MP image with 1, 2, 4 and 8 workers:
 - The pipeline is well suited to data parallelism. OpenMP reaches $S_4 =$ #S("4k", "omp-dynamic", 4)
   ($E_4 =$ #E("4k", "omp-dynamic", 4)) on 4K; the compute-bound Sobel stage scales best, the

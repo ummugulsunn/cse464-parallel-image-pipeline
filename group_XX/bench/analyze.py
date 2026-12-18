@@ -12,9 +12,9 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-plt.rcParams.update({'font.size': 9, 'font.family': 'DejaVu Sans', 'savefig.dpi': 220,
+plt.rcParams.update({'font.size': 9, 'font.family': ['Helvetica Neue', 'DejaVu Sans'], 'savefig.dpi': 220,
                      'axes.spines.top': False, 'axes.spines.right': False})
-COL = {'serial': '#444444', 'omp-static': '#1f77b4', 'omp-dynamic': '#ff7f0e', 'mpi': '#2ca02c'}
+COL = {'serial': '#586378', 'omp-static': '#1F6FB2', 'omp-dynamic': '#E2802F', 'mpi': '#13233F'}
 LBL = {'omp-static': 'OpenMP static', 'omp-dynamic': 'OpenMP dynamic', 'mpi': 'MPI'}
 W = [1, 2, 4, 8]
 
@@ -63,7 +63,7 @@ def figures(tag, S, title):
     for k in ('omp-static', 'omp-dynamic', 'mpi'):
         ax.plot(W, [get(S, k, p)['speedup'] for p in W], 'o-', color=COL[k], label=LBL[k], ms=4)
     ax.axvline(4, color='#cccccc', lw=0.8)
-    ax.text(4.15, 5.2, '4 performance\ncores used up', fontsize=7, color='#777777')
+    ax.text(4.15, 1.02, '4 performance\ncores used up', fontsize=7, color='#777777')
     ax.set_xscale('log', base=2); ax.set_yscale('log', base=2)
     ax.set_xticks(W); ax.set_xticklabels(W); ax.set_yticks(W); ax.set_yticklabels(W)
     ax.set_xlabel('threads / processes p'); ax.set_ylabel('speedup  S = T_serial / T_p')
@@ -88,7 +88,7 @@ def figures(tag, S, title):
         for p in W:
             r = get(S, k, p); labels.append(f'{short}\n{p}'); parts.append([r['pre'], r['proc'], r['post'], r['comm']])
     names = ['1 grayscale + normalise', '2 Sobel', '3 threshold', 'MPI communication']
-    cols = ['#9ecae1', '#3182bd', '#fdae6b', '#74c476']
+    cols = ['#A9C9E8', '#1F6FB2', '#F2B27A', '#13233F']
     bottom = [0] * len(labels)
     for i in range(4):
         vals = [q[i] for q in parts]
